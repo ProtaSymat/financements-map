@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Financements autour de moi : où va l'argent public près de chez toi</title>
+    <meta name="description" content="Carte gratuite des dépenses publiques autour d'une adresse : travaux et marchés des communes, subventions de l'État, de la Région, de l'ADEME et de l'Europe, budgets des communes et lexique des sigles." />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="Financements autour de moi" />
+    <meta property="og:title" content="Financements autour de moi" />
+    <meta property="og:description" content="Combien a coûté le rond-point, l'école ou la piscine près de chez toi ? Une carte des dépenses publiques, expliquée simplement." />
+    <meta property="og:image" content="/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preconnect" href="https://data.geopf.fr" crossorigin />
+    <link rel="preconnect" href="https://geo.api.gouv.fr" crossorigin />
+    <link rel="preconnect" href="https://tabular-api.data.gouv.fr" crossorigin />
+    <link rel="dns-prefetch" href="https://recherche-entreprises.api.gouv.fr" />
+    <link rel="dns-prefetch" href="https://data.ofgl.fr" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Financements autour de moi",
+        "description": "Carte des dépenses publiques autour d'une adresse : marchés publics, subventions, budgets des communes, avec un lexique des sigles.",
+        "applicationCategory": "ReferenceApplication",
+        "operatingSystem": "Tous",
+        "inLanguage": "fr",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <h1>Financements autour de moi</h1>
+      <p>Cette carte des dépenses publiques autour de chez toi a besoin de JavaScript. Active-le dans ton navigateur pour l'utiliser.</p>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

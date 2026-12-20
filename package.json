@@ -1,0 +1,38 @@
+{
+  "name": "financements-map",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc -b --noEmit",
+    "lint": "eslint .",
+    "data:europe": "python3 scripts/build_europe.py",
+    "data:subventions": "rm -rf scripts/cache/rows && python3 -I scripts/build_scdl_index.py && python3 -I scripts/build_subventions.py",
+    "data:monde": "python3 -I scripts/build_monde.py",
+    "data:relance2009": "python3 -I scripts/build_relance2009.py"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-leaflet": "^4.2.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/leaflet": "^1.9.12",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^17.15.0",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.8"
+  }
+}

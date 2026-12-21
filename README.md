@@ -1,8 +1,8 @@
 # financements-map
 
-Une carte des financements publics autour d'un lieu : on cherche sa ville ou son adresse, et la carte montre où est allé l'argent public, par catégorie (routes, énergie, nature, bâtiments, social…). Une recherche « rond-point » retrouve les marchés de giratoires et leur montant.
+Une carte des financements publics autour d'un lieu : on cherche sa ville ou son adresse, et la carte montre où est allé l'argent public, par catégorie (routes, énergie, nature, bâtiments, social…). Une recherche « rond-point » retrouve les marchés de giratoires et leur montant. 
 
-C'est le petit frère d'entreprises-map, avec la même charte graphique et les mêmes outils de mesure. Il n'y a ni serveur ni clé d'API : tout passe par des données publiques gratuites.
+C'est le petit frère d'entreprises-map, avec la même charte graphique et les mêmes outils de mesure. Il n'y a ni serveur ni clé d'API : tout passe par des données publiques gratuites. 
 
 ## Sources
 

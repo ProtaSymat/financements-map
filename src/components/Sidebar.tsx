@@ -74,21 +74,32 @@ function FundingList({ items, onSelect, selectedId }: { items: Funding[]; onSele
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    setHeight(el.clientHeight);
-    const ro = new ResizeObserver(() => setHeight(el.clientHeight));
-    ro.observe(el);
-    return () => ro.disconnect();
+    const pane = el?.closest<HTMLElement>(".pane");
+    if (!el || !pane) return;
+    const update = () => {
+      setHeight(pane.clientHeight);
+      setFirst(Math.max(0, Math.floor((pane.scrollTop - el.offsetTop) / ROW_HEIGHT)));
+    };
+    update();
+    pane.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(pane);
+    return () => {
+      pane.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
   }, []);
 
   useEffect(() => {
-    if (ref.current && ref.current.scrollTop > items.length * ROW_HEIGHT) ref.current.scrollTop = 0;
+    const el = ref.current;
+    const pane = el?.closest<HTMLElement>(".pane");
+    if (el && pane && pane.scrollTop > el.offsetTop + items.length * ROW_HEIGHT) pane.scrollTop = 0;
   }, [items.length]);
 
   const start = Math.max(0, first - OVERSCAN);
   const end = Math.min(items.length, first + Math.ceil(height / ROW_HEIGHT) + OVERSCAN);
   return (
-    <div className="list" aria-label="Liste des financements" ref={ref} onScroll={(e) => setFirst(Math.floor(e.currentTarget.scrollTop / ROW_HEIGHT))}>
+    <div className="list" aria-label="Liste des financements" ref={ref}>
       <div style={{ height: items.length * ROW_HEIGHT }}>
         {items.slice(start, end).map((f, i) => (
           <div

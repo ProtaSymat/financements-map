@@ -1,4 +1,4 @@
-import { getJson } from "./http";
+import { dataUrl, getJson } from "./http";
 
 export interface Country {
   code: string;
@@ -35,7 +35,7 @@ export interface Monde {
 export const MULTI = "XX";
 
 export async function loadMonde(): Promise<Monde> {
-  const [countries, afd] = await Promise.all([getJson<Country[]>("/data/monde/pays.json"), getJson<{ source: string; projects: AidProject[] }>("/data/monde/afd.json")]);
+  const [countries, afd] = await Promise.all([getJson<Country[]>(dataUrl("monde/pays.json")), getJson<{ source: string; projects: AidProject[] }>(dataUrl("monde/afd.json"))]);
   const names = new Map(countries.map((c) => [c.code, c.name]));
   const totals = new Map<string, { amount: number; count: number }>();
   for (const p of afd.projects) {

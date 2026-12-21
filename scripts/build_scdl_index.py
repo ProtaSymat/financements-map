@@ -9,7 +9,20 @@ from concurrent.futures import ThreadPoolExecutor
 
 API = "https://www.data.gouv.fr/api/1/datasets/"
 TABULAR = "https://tabular-api.data.gouv.fr/api/resources/"
-OUT = os.path.join(os.path.dirname(__file__), "cache", "scdl-index.json")
+def cache_path(*parts):
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    base = os.environ.get("DATA_CACHE") or os.path.join(root, "scripts", "cache")
+    if not os.path.isabs(base):
+        base = os.path.join(root, base)
+    return os.path.join(base, *parts)
+
+
+def fresh(path):
+    days = float(os.environ.get("DATA_MAX_AGE_DAYS") or 7)
+    return os.path.exists(path) and time.time() - os.path.getmtime(path) < days * 86400
+
+
+OUT = cache_path("scdl-index.json")
 KEYS = {
     "id": ["idAttribuant", "IdAttribuant", "idattribuant", "id_attribuant"],
     "name": ["nomAttribuant", "NomAttribuant", "nomattribuant", "nom_attribuant"],
@@ -93,6 +106,10 @@ def inspect(ds, res):
 
 
 def main():
+    if "--force" not in sys.argv and fresh(OUT):
+        print("index récent conservé", file=sys.stderr)
+        return
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
     jobs = [(ds, res) for ds in datasets() for res in ds["resources"]]
     print("resources to check", len(jobs), file=sys.stderr)
     with ThreadPoolExecutor(12) as pool:

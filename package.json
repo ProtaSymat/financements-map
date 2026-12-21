@@ -11,9 +11,11 @@
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint .",
     "data:europe": "python3 scripts/build_europe.py",
-    "data:subventions": "rm -rf scripts/cache/rows && python3 -I scripts/build_scdl_index.py && python3 -I scripts/build_subventions.py",
+    "data:subventions": "python3 -I scripts/build_scdl_index.py --force && DATA_MAX_AGE_DAYS=0 python3 -I scripts/build_subventions.py",
     "data:monde": "python3 -I scripts/build_monde.py",
-    "data:relance2009": "python3 -I scripts/build_relance2009.py"
+    "data:relance2009": "python3 -I scripts/build_relance2009.py",
+    "data:mirror": "DATA_MAX_AGE_DAYS=0 python3 -I scripts/build_mirror.py",
+    "data": "python3 -I scripts/build_all.py"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

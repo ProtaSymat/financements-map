@@ -3,6 +3,8 @@ name: Déploiement GitHub Pages
 on:
   push:
     branches: [master]
+  schedule:
+    - cron: "0 4 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -12,18 +14,34 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      DATA_CACHE: .data-cache
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Outils de lecture des PDF et tableurs
+        run: pip install pdfplumber==0.11.4 xlrd==2.0.1
+      - name: Cache des téléchargements
+        uses: actions/cache@v4
+        with:
+          path: .data-cache
+          key: donnees-${{ github.run_id }}
+          restore-keys: donnees-
       - run: npm ci
+      - name: Génération des données
+        run: npm run data
       - run: npx tsc -b
       - run: npx vite build --base=/${{ github.event.repository.name }}/
       - uses: actions/upload-pages-artifact@v3

@@ -109,7 +109,7 @@ export const SOURCES: Record<SourceKey, SourceDef> = {
   relance: {
     label: "Plans de relance et France 2030",
     kind: "Programme de l'État",
-    description: "Plan de relance 2020 (rénovation énergétique des bâtiments de l'État, projets industriels aidés, transformation numérique des collectivités), plan de relance 2009 (routes, voies ferrées, établissements pour personnes âgées) et démonstrateurs de ville durable de France 2030. Quand l'État n'a pas publié le montant, le projet apparaît avec la mention « montant non publié ».",
+    description: "Plan de relance 2020 (rénovation énergétique des bâtiments de l'État, projets industriels aidés, transformation numérique des collectivités), plan de relance 2009 (routes, voies ferrées, établissements pour personnes âgées) démonstrateurs de ville durable de France 2030 et lauréats du Fonds friches en Île-de-France et dans les Bouches-du-Rhône. Quand l'État n'a pas publié le montant, le projet apparaît avec la mention « montant non publié ».",
     url: "https://www.data.gouv.fr/fr/organizations/france-relance/",
   },
   agences: {
@@ -117,6 +117,12 @@ export const SOURCES: Record<SourceKey, SourceDef> = {
     kind: "Aide d'une agence de l'État",
     description: "Équipements sportifs et clubs aidés par le CNDS en 2015 (devenu l'Agence nationale du sport), opérations de rénovation de l'habitat de l'Anah, projets aidés par l'agence de l'eau publiés par la Métropole de Lyon. Les autres agences de l'eau et l'Agence nationale du sport ne publient leurs aides qu'en PDF.",
     url: "https://www.data.gouv.fr/fr/datasets/subventions-allouees-en-2015-par-le-centre-national-pour-le-developpement-du-sport-cnds/",
+  },
+  dotations: {
+    label: "Dotations de l'État (DETR, DSIL)",
+    kind: "Dotation de l'État",
+    description: "Subventions de l'État aux communes et intercommunalités pour leurs investissements : écoles, voiries, ronds-points, salles communales. Chaque préfecture publie sa liste ; elles sont relevées automatiquement sur les sites des préfectures, tableurs et PDF compris.",
+    url: "https://www.collectivites-locales.gouv.fr/finances-locales/dotation-dequipement-des-territoires-ruraux-detr",
   },
   associations: {
     label: "État aux associations",

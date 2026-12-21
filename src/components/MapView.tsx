@@ -79,7 +79,9 @@ function Controller({ territory, anchor, flyTo, focus, world }: { territory: Ter
   useEffect(() => {
     if (!flyTo) return;
     const zoom = Math.max(map.getZoom(), 14);
-    const target = map.unproject(map.project([flyTo.pos.lat, flyTo.pos.lng], zoom).subtract([0, 140]), zoom);
+    const height = map.getSize().y;
+    const lift = height < 700 ? Math.max(140, height / 2 - 50) : 140;
+    const target = map.unproject(map.project([flyTo.pos.lat, flyTo.pos.lng], zoom).subtract([0, lift]), zoom);
     const far = map.distance(map.getCenter(), target) > 20000;
     if (far) map.setView(target, zoom, { animate: false });
     else map.flyTo(target, zoom, { duration: 0.5 });
@@ -112,18 +114,89 @@ function anchorIcon(label: string) {
   });
 }
 
+const narrow = () => window.matchMedia("(max-width: 900px)").matches;
+
+function PopupWatcher() {
+  const map = useMap();
+  useEffect(() => {
+    const container = map.getContainer();
+    let watch: ResizeObserver | null = null;
+    let changes: MutationObserver | null = null;
+    const open = (e: L.PopupEvent) => {
+      container.classList.add("has-popup");
+      const content = e.popup.getElement()?.querySelector<HTMLElement>(".leaflet-popup-content");
+      if (!content) return;
+      const mapBox = () => container.getBoundingClientRect();
+      const settle = () => {
+        map.off("moveend", settle);
+        clearTimeout(timer);
+        const top = e.popup.getElement()?.getBoundingClientRect().top;
+        const limit = mapBox().top + 8;
+        if (top !== undefined && top < limit && map.hasLayer(e.popup)) map.panBy([0, top - limit], { duration: 0.3 });
+      };
+      const fit = () => {
+        content.style.maxHeight = "";
+        const extra = content.scrollHeight - content.clientHeight;
+        const height = e.popup.getElement()?.getBoundingClientRect().height ?? 0;
+        if (extra > 0 && extra < 48 && height + extra + 40 < mapBox().height) content.style.maxHeight = `${content.scrollHeight}px`;
+      };
+      const timer = setTimeout(settle, 900);
+      map.on("moveend", settle);
+      watch?.disconnect();
+      changes?.disconnect();
+      watch = new ResizeObserver(() => requestAnimationFrame(fit));
+      watch.observe(content);
+      changes = new MutationObserver(() => requestAnimationFrame(fit));
+      changes.observe(content, { childList: true, subtree: true });
+      requestAnimationFrame(fit);
+    };
+    const close = () => {
+      container.classList.remove("has-popup");
+      watch?.disconnect();
+      changes?.disconnect();
+      watch = null;
+      changes = null;
+    };
+    map.on("popupopen", open);
+    map.on("popupclose", close);
+    return () => {
+      map.off("popupopen", open);
+      map.off("popupclose", close);
+      watch?.disconnect();
+      changes?.disconnect();
+    };
+  }, [map]);
+  return null;
+}
+
+function PopupBar({ children }: { children?: ReactNode }) {
+  const map = useMap();
+  return (
+    <div className="pop-bar">
+      <div className="pop-bar-left">{children}</div>
+      <button type="button" className="pop-x" aria-label="Fermer" title="Fermer" onClick={() => map.closePopup()}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
 const samePlace = (a: LatLng, b: LatLng) => Math.abs(a.lat - b.lat) < 2e-5 && Math.abs(a.lng - b.lng) < 2e-5;
 
 function SelectedPopup({ f, items, onSelect, onClose, onBack, backCount }: { f: Funding; items: Funding[]; onSelect: Props["onSelect"]; onClose: (f: Funding) => void; onBack?: () => void; backCount?: number }) {
   const others = useMemo(() => items.filter((o) => o !== f && samePlace(o.position, f.position)).sort((a, b) => b.amount - a.amount), [f, items]);
   const at = useMemo(() => L.latLng(f.position.lat, f.position.lng), [f]);
   return (
-    <Popup position={at} autoPan={false} minWidth={270} maxWidth={320} eventHandlers={{ remove: () => onClose(f) }}>
-      {onBack && (
-        <button type="button" className="grp-back" onClick={onBack}>
-          <span aria-hidden="true">‹</span> Revenir à la liste ({backCount})
-        </button>
-      )}
+    <Popup position={at} autoPan={narrow()} autoPanPadding={L.point(12, 12)} minWidth={270} maxWidth={320} closeButton={false} eventHandlers={{ remove: () => onClose(f) }}>
+      <PopupBar>
+        {onBack && (
+          <button type="button" className="grp-back" onClick={onBack}>
+            <span aria-hidden="true">‹</span> Revenir à la liste ({backCount?.toLocaleString("fr-FR")})
+          </button>
+        )}
+      </PopupBar>
       <FundingCard f={f} />
       {!onBack && others.length > 0 && (
         <div className="grp-pop">
@@ -219,12 +292,12 @@ function cluster(sorted: Funding[], map: L.Map): Dot[] {
   for (const d of dots) {
     const n = d.items.length;
     if (n === 1) d.r = Math.max(MIN_RADIUS, circleRadius(d.total, max));
-    else d.r = Math.max(n < 10 ? 14 : n < 100 ? 16 : n < 1000 ? 18 : 21, circleRadius(d.total, max, 14, 34));
+    else d.r = Math.max(n < 10 ? 14 : n < 100 ? 16 : n < 1000 ? 18 : 23, circleRadius(d.total, max, 14, 34));
   }
   return dots;
 }
 
-const countLabel = (n: number) => (n < 1000 ? String(n) : `${(Math.round(n / 100) / 10).toLocaleString("fr-FR")} k`);
+const countLabel = (n: number) => (n < 1000 ? String(n) : `${(Math.round(n / 100) / 10).toLocaleString("fr-FR")}\u202fk`);
 
 function groupIcon(d: Dot) {
   const counts = new Map<string, number>();
@@ -421,9 +494,11 @@ function GroupPopup({ g, onPick, onClose }: { g: Group; onPick: (f: Funding) => 
     return b.getNorthEast().equals(b.getSouthWest(), 1e-5) ? null : b;
   }, [g]);
   return (
-    <Popup position={g.at} minWidth={300} maxWidth={340} autoPanPadding={L.point(40, 40)} eventHandlers={{ remove: onClose }}>
+    <Popup position={g.at} minWidth={300} maxWidth={340} closeButton={false} autoPanPadding={L.point(40, 40)} eventHandlers={{ remove: onClose }}>
+      <PopupBar>
+        <h3 className="pop-title">{plural(g.items.length, "financement", "financements")} ici</h3>
+      </PopupBar>
       <div className="grp-list">
-        <h3>{plural(g.items.length, "financement", "financements")} ici</h3>
         <div className="grp-total">
           <b>{euros(g.total)}</b>
           {g.unknown > 0 && <span>et {plural(g.unknown, "projet", "projets")} sans montant publié</span>}
@@ -473,9 +548,11 @@ function CommuneCircles({ rows, onCommune }: { rows: CommuneTotal[]; onCommune: 
           radius={circleRadius(r.amount, max, 6, 42)}
           pathOptions={{ color: "#fff", weight: 1.5, fillColor: CATEGORIES[r.main].color, fillOpacity: 0.7 }}
         >
-          <Popup minWidth={240}>
+          <Popup minWidth={240} closeButton={false}>
+            <PopupBar>
+              <h3 className="pop-title">{r.commune.nom}</h3>
+            </PopupBar>
             <div className="commune-pop">
-              <h3>{r.commune.nom}</h3>
               <div className="fcard-amount">
                 <b>{euros(r.amount)}</b>
                 <span>{plural(r.count, "financement", "financements")}</span>
@@ -528,7 +605,7 @@ export function MapView(p: Props) {
   );
   const backTo = back && p.selected && back.items.includes(p.selected) ? back : null;
   return (
-    <MapContainer center={p.anchor ? [p.anchor.pos.lat, p.anchor.pos.lng] : [46.6, 2.5]} zoom={p.anchor ? START_ZOOM : 6} minZoom={4} maxZoom={19} zoomSnap={0.25} zoomControl={false} preferCanvas className={"map" + (p.light ? " map-light" : "")}>
+    <MapContainer center={p.anchor ? [p.anchor.pos.lat, p.anchor.pos.lng] : [46.6, 2.5]} zoom={p.anchor ? START_ZOOM : 6} minZoom={4} maxZoom={19} zoomSnap={0.25} zoomControl={false} attributionControl={false} preferCanvas className={"map" + (p.light ? " map-light" : "")}>
       <ZoomControl position="topright" />
       <ScaleControl position="bottomleft" imperial={false} maxWidth={120} />
       {p.basemap === "plan" && <TileLayer key="plan" url={wmts("GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png")} maxNativeZoom={19} maxZoom={19} updateWhenZooming={false} keepBuffer={3} />}
@@ -536,6 +613,7 @@ export function MapView(p: Props) {
       {p.cadastre && <TileLayer key="cadastre" url={wmts("CADASTRALPARCELS.PARCELLAIRE_EXPRESS", "image/png")} minZoom={13} maxNativeZoom={19} maxZoom={19} opacity={0.85} zIndex={5} />}
       <Controller territory={p.territory} anchor={p.anchor} flyTo={p.flyTo} focus={p.focus} world={!!p.world} />
       <ContextPicker onPick={p.onPickPoint} />
+      <PopupWatcher />
 
       {p.world && <WorldLayer data={p.world} onPick={(code) => p.onWorldPick?.(code)} />}
       {p.world && <WorldLegend totals={p.world.totals} />}

@@ -8,6 +8,7 @@ import { SOURCES } from "../lib/categories";
 import { amountText, fold } from "../lib/format";
 import { CategoryBadge } from "./CategoryBadge";
 import { Glossed } from "./Glossed";
+import { coarsePointer } from "../lib/device";
 
 interface Props {
   items: Funding[];
@@ -106,10 +107,10 @@ export function InspectLayer({ items, onPick, onClose }: Props) {
       <div className="inspect-card" ref={cardRef} role="dialog" aria-label="Qu'est-ce qui est ici ?">
         <div className="inspect-head">
           <span className="measure-kind">Qu'est-ce qui est ici ?</span>
-          <button type="button" className="tl-x" aria-label="Fermer" onClick={onClose}>×</button>
+          <button type="button" className="drawer-x" aria-label="Fermer" onClick={onClose}>×</button>
         </div>
 
-        {!point && <p className="inspect-hint">Clique sur un endroit précis de la carte : un rond-point, une école, une place, une route. On cherche ce qui est construit là, qui le paie et toutes les dépenses publiées qui le concernent.</p>}
+        {!point && <p className="inspect-hint">{coarsePointer() ? "Touche" : "Clique sur"} un endroit précis de la carte : un rond-point, une école, une place, une route. On cherche ce qui est construit là, qui le paie et toutes les dépenses publiées qui le concernent.</p>}
         {point && !report && !error && <p className="inspect-hint">Recherche dans les données de l'IGN et des marchés publics…</p>}
         {error && <p className="inspect-hint">Les données de l'IGN ne répondent pas pour l'instant. Réessaie dans un instant.</p>}
 
@@ -193,6 +194,9 @@ export function InspectLayer({ items, onPick, onClose }: Props) {
                 <button type="button" className="primary" onClick={copy}>{copied ? "Lettre copiée" : "Copier la lettre de demande"}</button>
                 <a href="https://www.cada.fr" target="_blank" rel="noreferrer">Site de la CADA</a>
               </div>
+              <p className="inspect-soon">
+                <b>Bientôt</b> Tu pourras déposer ici le document obtenu, comme une facture ou une délibération. Après vérification, le coût sera affiché sur la carte pour tout le monde.
+              </p>
             </details>
           </>
         )}

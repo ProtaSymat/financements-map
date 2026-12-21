@@ -76,6 +76,13 @@ describe("format", () => {
   it("nettoie les objets en majuscules et le HTML", () => {
     expect(tidyTitle("TRAVAUX DE VOIRIE<br />")).toBe("Travaux de voirie");
     expect(tidyTitle("Pose de 3 bornes IRVE")).toBe("Pose de 3 bornes IRVE");
+    expect(tidyTitle("(21P00073) requalification d'une ferme en maison d'assistant")).toBe("Requalification d'une ferme en maison d'assistant");
+    expect(tidyTitle("[2023-AB12] Travaux d'école")).toBe("Travaux d'école");
+    expect(tidyTitle("RD23 - Aménagement du giratoire")).toBe("RD23 - Aménagement du giratoire");
+    expect(tidyTitle("2024 : rénovation de la mairie")).toBe("2024 : rénovation de la mairie");
+    expect(tidyTitle("Travaux Pour L’Aménagement D’Un Équipement Multisports Sur La Commune")).toBe("Travaux pour l’aménagement d’un équipement multisports sur la commune");
+    expect(tidyTitle("Mise Aux Normes De La Salle DETR")).toBe("Mise aux normes de la salle DETR");
+    expect(tidyTitle("Restauration de l'église Notre-Dame de Paris")).toBe("Restauration de l'église Notre-Dame de Paris");
     expect(tidyTitle("22M0270PA - REAMENAGEMENT DU GIRATOIRE NORD")).toBe("Reamenagement du giratoire nord");
   });
 });

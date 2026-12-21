@@ -2,12 +2,14 @@ import type { CategoryKey, Commune, Funding } from "../types";
 import { classifyText } from "../lib/classify";
 import { fold } from "../lib/format";
 import { chunks, getJson, mapLimit } from "./http";
-import { num, pointOf, rowsWhere } from "./tabular";
+import { mirrorRows } from "./mirror";
+import { num, pointOf, rowsWhere, type Row } from "./tabular";
 
-const RESOURCE = "https://tabular-api.data.gouv.fr/api/resources/bd069434-e9da-4667-8152-f63a64d0945d/data/";
+const BASE = "bd069434-e9da-4667-8152-f63a64d0945d";
+const RESOURCE = `https://tabular-api.data.gouv.fr/api/resources/${BASE}/data/`;
+const COLUMNS = ["unite_patrimoniale_concernee_code_commune", "beneficiaire_code_commune"];
 const PAGE = "https://www.data.gouv.fr/fr/datasets/donnees-essentielles-des-conventions-de-subvention-5/";
 
-type Row = Record<string, string | number | null | undefined>;
 
 interface Page {
   data: Row[];
@@ -80,11 +82,15 @@ export async function loadCulture(communes: Commune[]): Promise<Funding[]> {
 
 async function loadCultureBase(communes: Commune[]): Promise<Funding[]> {
   const byCode = new Map(communes.map((c) => [c.code, c]));
-  const jobs = chunks([...byCode.keys()], 60).flatMap((codes) => [
-    `${RESOURCE}?unite_patrimoniale_concernee_code_commune__in=${codes.join(",")}&${filters}`,
-    `${RESOURCE}?beneficiaire_code_commune__in=${codes.join(",")}&${filters}`,
-  ]);
-  const pages = await mapLimit(jobs, 3, allPages);
+  const codes = [...byCode.keys()];
+  const local = await Promise.all(COLUMNS.map((column) => mirrorRows(BASE, column, codes).catch(() => null)));
+  const pages = local.every((rows) => rows !== null)
+    ? (local as Row[][])
+    : await mapLimit(
+        chunks(codes, 60).flatMap((group) => COLUMNS.map((column) => `${RESOURCE}?${column}__in=${group.join(",")}&${filters}`)),
+        3,
+        allPages,
+      );
   const seen = new Set<string>();
   const groups = new Map<string, Funding>();
   for (const row of pages.flat()) {

@@ -5,7 +5,7 @@ export interface LatLng {
 
 export type CategoryKey = "mobilite" | "energie" | "nature" | "risques" | "batiments" | "amenagement" | "economie" | "social" | "services";
 
-export type SourceKey = "fondsvert" | "ademe" | "marches" | "annonces" | "subventions" | "collectivites" | "culture" | "relance" | "agences" | "associations" | "europe";
+export type SourceKey = "fondsvert" | "ademe" | "marches" | "annonces" | "subventions" | "collectivites" | "culture" | "relance" | "agences" | "associations" | "europe" | "dotations";
 
 export type Precision = "exact" | "commune" | "cited" | "buyer";
 
@@ -30,6 +30,7 @@ export interface Funding {
   position: LatLng;
   precision: Precision;
   url?: string;
+  alsoIn?: SourceKey[];
 }
 
 export interface Commune {

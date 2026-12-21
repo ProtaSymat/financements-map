@@ -14,7 +14,9 @@ import { loadCollectivites } from "../api/collectivites";
 import { loadRelance } from "../api/relance";
 import { loadAgences } from "../api/agences";
 import { loadAssociations } from "../api/associations";
+import { loadDotations } from "../api/dotations";
 import { SOURCE_KEYS } from "../lib/categories";
+import { mergeDuplicates } from "../lib/dedupe";
 
 export type SourceState = { state: "idle" } | { state: "loading" } | { state: "done"; count: number } | { state: "error"; message: string };
 
@@ -45,6 +47,7 @@ export function useFundings(territory: Territory | null) {
       agences: () => loadAgences(territory.communes),
       associations: () => loadAssociations(territory.communes),
       europe: () => loadEurope(territory.shape),
+      dotations: () => loadDotations(territory.communes),
     };
     setStatus(allAs({ state: "loading" }));
     let pending: Funding[] = [];
@@ -58,7 +61,7 @@ export function useFundings(territory: Territory | null) {
       const st = pendingStatus;
       pending = [];
       pendingStatus = {};
-      if (add.length) setItems((prev) => prev.concat(add));
+      if (add.length) setItems((prev) => mergeDuplicates(prev, add));
       setStatus((s) => ({ ...s, ...st }));
     };
     const settle = (key: SourceKey, state: SourceState, list: Funding[] = []) => {

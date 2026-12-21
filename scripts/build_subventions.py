@@ -10,7 +10,6 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(__file__)
-INDEX = os.path.join(HERE, "cache", "scdl-index.json")
 OUT = os.path.join(HERE, "..", "public", "data", "subventions")
 TABULAR = "https://tabular-api.data.gouv.fr/api/resources/"
 ENTREPRISES = "https://recherche-entreprises.api.gouv.fr/search"
@@ -99,7 +98,21 @@ def raw_date(v):
     return s if m else ""
 
 
-CACHE = os.path.join(HERE, "cache", "rows")
+def cache_path(*parts):
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    base = os.environ.get("DATA_CACHE") or os.path.join(root, "scripts", "cache")
+    if not os.path.isabs(base):
+        base = os.path.join(root, base)
+    return os.path.join(base, *parts)
+
+
+def fresh(path):
+    days = float(os.environ.get("DATA_MAX_AGE_DAYS") or 7)
+    return os.path.exists(path) and time.time() - os.path.getmtime(path) < days * 86400
+
+
+INDEX = cache_path("scdl-index.json")
+CACHE = cache_path("rows")
 
 
 def rows_of(resource, columns):
@@ -107,7 +120,7 @@ def rows_of(resource, columns):
     if not amount:
         return []
     cached = os.path.join(CACHE, resource + ".json")
-    if os.path.exists(cached):
+    if fresh(cached):
         return json.load(open(cached))
     out = []
     url = TABULAR + resource + "/data/?" + urllib.parse.urlencode({"page_size": 200, amount + "__isnotnull": ""})

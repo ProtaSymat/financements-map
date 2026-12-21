@@ -2,11 +2,11 @@ import type { Funding } from "../types";
 import { OBJECTIVE_LABELS, europeCategory } from "../lib/classify";
 import { tidyTitle } from "../lib/format";
 import { bboxOf, containsFn, type AreaGeometry } from "../lib/geometry";
-import { getJson } from "./http";
+import { dataUrl, getJson } from "./http";
 
 type Row = [string, string, number, number, number | null, number | null, number, number, string];
 
-const base = `${import.meta.env.BASE_URL}data/europe/`;
+const base = dataUrl("europe/");
 
 export async function loadEurope(shape: AreaGeometry): Promise<Funding[]> {
   const index = await getJson<{ tiles: string[] }>(`${base}index.json`);

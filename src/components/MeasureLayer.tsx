@@ -7,6 +7,7 @@ import { containsFn } from "../lib/geometry";
 import { totalsOf } from "../lib/aggregate";
 import { CATEGORIES, CATEGORY_KEYS } from "../lib/categories";
 import { euros, plural } from "../lib/format";
+import { coarsePointer } from "../lib/device";
 
 const LINE = { color: "#0f172a", weight: 2.5 };
 const PREVIEW = { color: "#0f172a", weight: 2, dashArray: "6 6", opacity: 0.7 };
@@ -98,10 +99,12 @@ export function MeasureLayer({ kind, items, fundingsHidden, onToggleFundings }: 
       ? pts.length > 1 || (pts.length === 1 && !done && cursor) ? formatLength(length) : null
       : live.length > 2 ? formatArea(area) : null;
 
+  const verb = coarsePointer() ? "Touche" : "Clique sur";
+  const enough = kind === "distance" ? pts.length > 1 : pts.length > 2;
   const hint =
     pts.length === 0
-      ? kind === "distance" ? "Clique sur la carte pour commencer" : "Clique pour placer les sommets"
-      : done ? "Clique pour une nouvelle mesure" : "Double-clic ou Entrée pour terminer";
+      ? kind === "distance" ? `${verb} la carte pour placer le départ` : `${verb} la carte pour placer les coins de la surface`
+      : done ? `${verb} la carte pour une nouvelle mesure` : enough ? `${verb} la carte pour ajouter un point, ou termine` : `${verb} la carte pour placer le point suivant`;
 
   return (
     <>
@@ -120,9 +123,22 @@ export function MeasureLayer({ kind, items, fundingsHidden, onToggleFundings }: 
         <div className="measure-head">
           <span className="measure-kind">{kind === "distance" ? "Distance" : "Surface"}</span>
           {pts.length > 0 && (
-            <button type="button" className="measure-clear" title="Effacer (Échap)" onClick={() => { setPts([]); setDone(false); }}>
-              Effacer
-            </button>
+            <div className="measure-actions">
+              {!done && pts.length > 1 && (
+                <button type="button" className="measure-clear" title="Retirer le dernier point (Retour arrière)" onClick={() => setPts((p) => p.slice(0, -1))}>
+                  Annuler
+                </button>
+              )}
+              {done || !enough ? (
+                <button type="button" className="measure-clear" title="Effacer (Échap)" onClick={() => { setPts([]); setDone(false); }}>
+                  Effacer
+                </button>
+              ) : (
+                <button type="button" className="measure-done" title="Terminer (Entrée ou double-clic)" onClick={finish}>
+                  Terminer
+                </button>
+              )}
+            </div>
           )}
         </div>
         {result && <b className="measure-value">{result}</b>}

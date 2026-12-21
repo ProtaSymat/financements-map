@@ -1,4 +1,5 @@
 import { getJson, mapLimit, chunks } from "./http";
+import { mirrorRows } from "./mirror";
 
 export type Row = Record<string, string | number | null | undefined>;
 
@@ -30,6 +31,8 @@ export async function allRows(resource: string, query: string): Promise<Row[]> {
 
 export async function rowsWhere(resource: string, column: string, values: (string | number)[], size = 60): Promise<Row[]> {
   if (values.length === 0) return [];
+  const local = await mirrorRows(resource, column, values).catch(() => null);
+  if (local) return local;
   const pages = await mapLimit(chunks(values, size), 3, (group) => allRows(resource, `${encodeURIComponent(column)}__in=${group.map((v) => encodeURIComponent(String(v))).join(",")}`));
   return pages.flat();
 }

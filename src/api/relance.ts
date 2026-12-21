@@ -3,7 +3,7 @@ import { classifyText } from "../lib/classify";
 import { fold, tidyTitle } from "../lib/format";
 import { communeFinder } from "../lib/locate";
 import { departmentOf } from "./boamp";
-import { getJson } from "./http";
+import { dataUrl, getJson } from "./http";
 import { allRows, num, pointOf, rowsWhere, str, titleCase } from "./tabular";
 
 const BUILDINGS = "c8c69ede-3ecf-42f8-81c6-b72759be00fa";
@@ -142,7 +142,7 @@ type Row2009 = [string, string, string, number];
 async function relance2009(communes: Commune[]): Promise<Funding[]> {
   const departments = new Set(communes.map((c) => departmentOf(c.code)));
   const finder = communeFinder(communes);
-  const rows = await getJson<Row2009[]>("/data/relance2009.json");
+  const rows = await getJson<Row2009[]>(dataUrl("relance2009.json"));
   return rows.flatMap(([dept, label, operation, amount], i) => {
     if (!departments.has(dept)) return [];
     const commune = finder.find(operation);
@@ -160,8 +160,47 @@ async function relance2009(communes: Commune[]): Promise<Funding[]> {
   });
 }
 
+type FricheRow = [number, number, string, string, string, number | null, number | null, number | null, string, string];
+
+async function friches(communes: Commune[]): Promise<Funding[]> {
+  const rows = await getJson<FricheRow[]>(dataUrl("friches.json")).catch(() => [] as FricheRow[]);
+  if (rows.length === 0) return [];
+  const byCode = new Map(communes.map((c) => [c.code, c]));
+  const near = (lat: number, lng: number) => {
+    let best: Commune | undefined;
+    let dist = Infinity;
+    for (const c of communes) {
+      const d = Math.hypot(c.position.lat - lat, (c.position.lng - lng) * Math.cos((lat * Math.PI) / 180));
+      if (d < dist) [best, dist] = [c, d];
+    }
+    return dist < 0.03 ? best : undefined;
+  };
+  return rows.flatMap(([lat, lng, code, title, who, amount, cost, year, label, page], i) => {
+    const commune = (code && byCode.get(code)) || (!code ? near(lat, lng) : undefined);
+    if (!commune) return [];
+    const f: Funding = {
+      id: `relance:friche:${label}:${i}`,
+      source: "relance",
+      category: "amenagement",
+      title: tidyTitle(title),
+      amount: amount ?? 0,
+      amountUnknown: amount === null || undefined,
+      totalCost: cost ?? undefined,
+      year,
+      beneficiary: who || commune.nom,
+      scheme: `Fonds friches, ${label}`,
+      communeCode: commune.code,
+      place: commune.nom,
+      position: { lat, lng },
+      precision: "exact",
+      url: page,
+    };
+    return [f];
+  });
+}
+
 export async function loadRelance(communes: Commune[]): Promise<Funding[]> {
-  const results = await Promise.allSettled([buildings(communes), industry(communes), digital(communes), city(communes), relance2009(communes)]);
+  const results = await Promise.allSettled([buildings(communes), industry(communes), digital(communes), city(communes), relance2009(communes), friches(communes)]);
   const ok = results.filter((r): r is PromiseFulfilledResult<Funding[]> => r.status === "fulfilled");
   if (ok.length === 0) throw new Error("Plans de relance indisponibles");
   return ok.flatMap((r) => r.value);

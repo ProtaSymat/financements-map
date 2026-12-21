@@ -7,7 +7,7 @@ import { chunks, getJson, mapLimit } from "./http";
 export const BOAMP = "https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp";
 const MAX_AMOUNT = 300_000_000;
 const NAMES_PER_QUERY = 12;
-const IDS_PER_QUERY = 40;
+const IDS_PER_QUERY = 80;
 
 export interface Notice {
   idweb: string;
@@ -84,7 +84,7 @@ export async function loadBoamp(communes: Commune[], contracts: Promise<Funding[
   if (notices.size === 0) return [];
 
   const awards = [...notices.values()].filter(({ n }) => n.nature === "ATTRIBUTION").map(({ n }) => n.idweb);
-  const details = await mapLimit(chunks(awards, IDS_PER_QUERY), 3, (ids) =>
+  const details = await mapLimit(chunks(awards, IDS_PER_QUERY), 6, (ids) =>
     getJson<Details[]>(`${BOAMP}/exports/json?select=idweb,donnees&where=${encodeURIComponent(`idweb in (${ids.map((i) => `"${i}"`).join(",")})`)}`),
   );
   const values = new Map(details.flat().map((d) => [d.idweb, amountOf(d.donnees)]));

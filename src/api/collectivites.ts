@@ -2,7 +2,7 @@ import type { Commune, Funding } from "../types";
 import { classifyText } from "../lib/classify";
 import { fold, tidyTitle } from "../lib/format";
 import { communeFinder } from "../lib/locate";
-import { getJson, mapLimit } from "./http";
+import { dataUrl, getJson, mapLimit } from "./http";
 
 export interface Funder {
   siren: string;
@@ -18,7 +18,7 @@ export interface Funder {
 
 type Row = [string, string, number, string];
 
-const BASE = "/data/subventions/";
+const BASE = dataUrl("subventions/");
 const OPERATING = /^(forfait|dotation annuelle|fonctionnement|subvention de fonctionnement|bourse|aide individuelle)|subvention (annuelle )?de fonctionnement|fonctionnement (general|annuel)|\bdgf\b/;
 const titleCase = (s: string) => (s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()) : s);
 const departmentOf = (code: string) => (code.startsWith("97") ? code.slice(0, 3) : code.slice(0, 2));

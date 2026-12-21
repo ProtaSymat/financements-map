@@ -73,6 +73,11 @@ export function plainText(f: Funding): string[] {
       if (f.amountUnknown)
         return [`${f.scheme?.startsWith("Anah") ? "L'Anah, agence de l'État pour l'habitat, finance ici une opération qui aide les propriétaires à rénover leur logement. Les aides sont versées logement par logement : leur total n'est pas publié commune par commune." : "Le montant de cette aide n'a pas été publié."}`];
       return [`${f.scheme ?? "Une agence de l'État"} accorde ${eurosFull(f.amount)} à ${f.beneficiary}.${f.totalCost ? ` Le projet coûte ${euros(f.totalCost)} au total.` : ""}`];
+    case "dotations":
+      return [
+        `L'État accorde ${eurosFull(f.amount)} à ${f.beneficiary}${f.scheme ? ` au titre de la ${f.scheme}` : ""}.${f.totalCost ? ` Le projet coûte ${euros(f.totalCost)} au total : la dotation n'en paie qu'une partie.` : ""}`,
+        "C'est une dotation d'investissement attribuée par la préfecture aux communes et intercommunalités, souvent pour des écoles, des voiries, des ronds-points ou des salles communales.",
+      ];
     case "associations":
       return [`Un ministère a versé ${eurosFull(f.amount)} à l'association ${f.beneficiary} cette année-là. C'est une aide à son fonctionnement ou à ses actions, pas un chantier.`];
     case "europe": {
@@ -149,10 +154,16 @@ export function FundingCard({ f }: { f: Funding }) {
           )}
           {f.scheme && (
             <tr>
-              <th>{f.source === "subventions" || f.source === "collectivites" || f.source === "agences" ? "Financeur" : f.source === "marches" ? "Code" : f.source === "annonces" ? "Type" : "Dispositif"}</th>
+              <th>{f.source === "subventions" || f.source === "collectivites" || f.source === "agences" || f.source === "dotations" ? "Financeur" : f.source === "marches" ? "Code" : f.source === "annonces" ? "Type" : "Dispositif"}</th>
               <td>
                 <Glossed text={f.scheme} />
               </td>
+            </tr>
+          )}
+          {f.alsoIn && f.alsoIn.length > 0 && (
+            <tr>
+              <th>Aussi publié dans</th>
+              <td>{f.alsoIn.map((k) => SOURCES[k].label).join(", ")}, compté une seule fois</td>
             </tr>
           )}
         </tbody>

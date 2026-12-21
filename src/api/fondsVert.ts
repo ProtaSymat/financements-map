@@ -2,6 +2,7 @@ import type { Commune, Funding } from "../types";
 import { fondsVertCategory } from "../lib/classify";
 import { tidyTitle } from "../lib/format";
 import { chunks, getJson, mapLimit } from "./http";
+import { mirrorIndex, mirrorRows } from "./mirror";
 
 const DATASET = "https://www.data.gouv.fr/api/1/datasets/fonds-vert-liste-des-projets-subventionnes/";
 const TABULAR = "https://tabular-api.data.gouv.fr/api/resources";
@@ -18,6 +19,8 @@ interface Page {
 }
 
 async function resources(): Promise<{ id: string; year: number }[]> {
+  const mirrored = (await mirrorIndex())?.fondsvert;
+  if (mirrored?.length) return mirrored;
   const d = await getJson<{ resources: Resource[] }>(DATASET);
   const files = d.resources
     .filter((r) => r.format === "csv" && /^fonds-vert/i.test(r.title))
@@ -52,10 +55,13 @@ export async function loadFondsVert(communes: Commune[]): Promise<Funding[]> {
   const jobs = files.flatMap((file) => chunks([...byCode.keys()], 60).map((codes) => ({ file, codes })));
   let failures = 0;
   const results = await mapLimit(jobs, 4, async ({ file, codes }) => {
-    const rows = await allPages(`${TABULAR}/${file.id}/data/?code_commune__in=${codes.join(",")}&page_size=50`).catch(() => {
-      failures++;
-      return [];
-    });
+    const local = await mirrorRows(file.id, "code_commune", codes).catch(() => null);
+    const rows =
+      local ??
+      (await allPages(`${TABULAR}/${file.id}/data/?code_commune__in=${codes.join(",")}&page_size=50`).catch(() => {
+        failures++;
+        return [];
+      }));
     return rows.map((row, i): Funding | null => {
       const commune = byCode.get(str(row.code_commune));
       const amount = Number(row.montant_engage);

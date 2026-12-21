@@ -19,11 +19,15 @@ C'est le petit frère d'entreprises-map, avec la même charte graphique et les m
 | [Projets de l'AFD](https://www.data.gouv.fr/fr/datasets/les-projets-de-lafd/) | Dons et prêts de l'Agence française de développement dans 151 pays, pour l'onglet Monde | Préchargé par `npm run data:monde`, contours des pays Natural Earth |
 | [Plans de relance et France 2030](https://www.data.gouv.fr/fr/organizations/france-relance/) | Rénovation énergétique de 4 214 bâtiments de l'État, projets industriels aidés, transformation numérique des collectivités, projets culturels du plan de relance, démonstrateurs de ville durable France 2030, et plan de relance 2009 (routes, voies ferrées, établissements pour personnes âgées). Sans montant publié pour les bâtiments et l'industrie | API tabulaire de data.gouv.fr, API de la Caisse des dépôts, fichier préchargé pour 2009 |
 | [Agences de l'État](https://www.data.gouv.fr/fr/datasets/subventions-allouees-en-2015-par-le-centre-national-pour-le-developpement-du-sport-cnds/) | Équipements sportifs et clubs aidés par le CNDS en 2015, opérations de rénovation de l'habitat de l'Anah, aides de l'agence de l'eau publiées par la Métropole de Lyon | API tabulaire de data.gouv.fr |
+| [Dotations de l'État (DETR, DSIL)](https://www.collectivites-locales.gouv.fr/finances-locales/dotation-dequipement-des-territoires-ruraux-detr) | Listes des opérations subventionnées que chaque préfecture publie sur son site (tableurs et PDF), relevées automatiquement, et fichier national DETR 2015 des équipements sportifs. Rattachées à la commune ou à l'intercommunalité qui reçoit la dotation | Préchargé par `scripts/build_dotations.py` |
+| [Fonds friches](https://www.data.gouv.fr/datasets/projets-laureats-pour-le-recyclage-foncier-des-friches-en-ile-de-france-1) | Lauréats du recyclage des friches en Île-de-France et dans les Bouches-du-Rhône, dans « Plans de relance et France 2030 » | WFS du ministère, préchargé par `scripts/build_friches.py` |
 | [BD TOPO (IGN)](https://geoservices.ign.fr/bdtopo) | Routes avec leur numéro et leur gestionnaire, bâtiments, écoles, places et équipements, pour l'outil « Qu'est-ce qui est ici ? » | WFS de la Géoplateforme |
 | [État aux associations](https://data.economie.gouv.fr/explore/?q=effort+financier+de+l%27%C3%A9tat+en+faveur+des+associations) | Subventions des ministères aux associations (2011 à 2016, 2018, 2023), annexe « jaune » du budget de l'État | API Explore de data.economie.gouv.fr |
 | [Comptes des collectivités (OFGL)](https://data.ofgl.fr/explore/dataset/ofgl-base-communes/) | Budgets des communes, intercommunalités, Départements et Régions de 2018 à 2025, en euros et par habitant | API Explore de data.ofgl.fr |
 | [Kohesio](https://kohesio.ec.europa.eu/fr/) | Projets cofinancés par l'Union européenne depuis 2014 | Pas d'accès direct depuis un navigateur : préchargé en fichiers statiques |
 | API Géo, Recherche d'entreprises, Géoplateforme IGN | Communes, SIREN des acheteurs publics, fonds de carte | En direct |
+
+Une même subvention publiée par deux sources qui se recoupent n'est comptée qu'une fois. Par exemple, une aide culturelle à une association apparaît à la fois dans les données du ministère de la Culture et dans « État aux associations ». La fiche indique alors « Aussi publié dans ». Les paires concernées sont : Région au format national et collectivités, ministère de la Culture et associations, agences de l'État et associations. Il faut le même bénéficiaire, le même montant et la même année.
 
 ## Comment la zone est construite
 
@@ -80,9 +84,21 @@ Pour mettre à jour les fonds européens (environ trois minutes) :
 npm run data:europe
 ```
 
+Le site est publié sur GitHub Pages par `.github/workflows/pages.yml`, à chaque push et chaque lundi à 4 h (UTC). Le robot régénère toutes les données (`npm run data`), avec un cache des téléchargements gardé entre deux passages, puis construit et publie le site. Les sources fragiles (préfectures, Fonds friches) ne bloquent pas la publication : en cas de panne, la carte garde ce qu'elle avait.
+
 Pour mettre à jour les subventions des collectivités (recensement des fichiers, puis téléchargement, environ vingt minutes) et les projets dans le monde :
 
 ```bash
 npm run data:subventions
 npm run data:monde
 ```
+
+Les sources lentes de data.gouv.fr (patrimoine et culture, Fonds vert, plans de relance, Anah, CNDS) sont préchargées en fichiers par département dans `public/data/tab`. La carte les lit d'abord, et interroge data.gouv.fr seulement si un fichier manque. Pour les mettre à jour (environ une minute) :
+
+```bash
+npm run data:mirror
+```
+
+Les réponses des autres services sont gardées sept jours dans le navigateur : une zone déjà consultée s'affiche presque immédiatement.
+
+Les fichiers de `public/data` ne sont pas versionnés : ils se régénèrent avec `npm run data`, qui enchaîne tous les scripts. Le robot GitHub les génère avant chaque publication. Les données de plus de sept jours sont retéléchargées. Si une source principale échoue, la publication est annulée et la version précédente du site reste en ligne.
